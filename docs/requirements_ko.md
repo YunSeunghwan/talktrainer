@@ -17,7 +17,7 @@
 ### 3.1 회원 및 설정 (User & Settings)
 *   **REQ-01 (BYOK)**: 사용자는 자신의 OpenAI 또는 Google Gemini API Key를 입력하여 서비스를 이용할 수 있어야 한다.
     *   *보안*: API Key는 서버에 저장되지 않고 사용자 브라우저(Local Storage)에만 저장되어야 한다.
-    *   *참고*: Gemini Key 예시 - `AIzaSyDPXEc9PQ7OzU3772FDdVWptSWhr7uk5p8` (코드 하드코딩 금지).
+    *   *참고*: Gemini Key 예시 - `AIzaSy...` (본인 키 사용).
 *   **REQ-02 (페르소나 설정)**: 사용자는 훈련 파트너(AI)의 성격을 커스터마이징 할 수 있어야 한다.
     *   필수 설정값: 이름, 나이, 성별, 직업, MBTI, Big-5(개방성), Egen/Teto 유형.
 

@@ -15,6 +15,8 @@ interface CompletionOptions {
     jsonMode?: boolean;
 }
 
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 export const getAiCompletion = async ({ provider, apiKey, messages, jsonMode = false }: CompletionOptions): Promise<string> => {
     const cleanKey = apiKey.trim();
     if (!cleanKey) throw new Error('API Key is missing');
@@ -22,9 +24,6 @@ export const getAiCompletion = async ({ provider, apiKey, messages, jsonMode = f
     if (provider === 'gemini') {
         const genAI = new GoogleGenerativeAI(cleanKey);
 
-        // Extract system prompt if present (Gemini handles system instruction differently in latest API, 
-        // but for simple chat, we can prepend it or use system instruction if available in SDK).
-        // Let's use the 'gemini-1.5-flash' approach where system prompt is config.
         const systemMessage = messages.find(m => m.role === 'system');
         const history = messages
             .filter(m => m.role !== 'system')
@@ -34,19 +33,34 @@ export const getAiCompletion = async ({ provider, apiKey, messages, jsonMode = f
             }));
 
         const model = genAI.getGenerativeModel({
-            model: "gemini-1.5-flash",
+            model: "gemini-2.5-flash",
             systemInstruction: systemMessage ? systemMessage.content : undefined,
             generationConfig: {
                 responseMimeType: jsonMode ? "application/json" : "text/plain"
             }
         });
 
-        const chat = model.startChat({ history: history.slice(0, -1) }); // History excluding last message
-        const lastMsg = history[history.length - 1]; // The new user message
+        const chat = model.startChat({ history: history.slice(0, -1) });
+        const lastMsg = history[history.length - 1];
 
-        // If history is empty (new chat), just sendMessage
-        const result = await chat.sendMessage(lastMsg.parts[0].text);
-        return result.response.text();
+        let attempts = 0;
+        const maxAttempts = 3;
+
+        while (attempts < maxAttempts) {
+            try {
+                const result = await chat.sendMessage(lastMsg.parts[0].text);
+                return result.response.text();
+            } catch (e: any) {
+                if (e.message?.includes('503') && attempts < maxAttempts - 1) {
+                    attempts++;
+                    console.warn(`[Gemini] 503 Error. Retrying... (${attempts}/${maxAttempts})`);
+                    await sleep(1000 * attempts); // Linear backoff: 1s, 2s...
+                    continue;
+                }
+                throw e;
+            }
+        }
+        throw new Error("Gemini Service Overloaded (503) after retries.");
 
     } else {
         // OpenAI Fallback
@@ -74,7 +88,7 @@ export const validateKey = async (provider: AiProvider, key: string): Promise<bo
             return true;
         } else {
             const genAI = new GoogleGenerativeAI(cleanKey);
-            const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+            const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
             await model.generateContent("Test");
             console.log("[Validation] Gemini Success");
             return true;
@@ -83,6 +97,11 @@ export const validateKey = async (provider: AiProvider, key: string): Promise<bo
         console.error("API Key Validation Failed:", e);
         if (e.message?.includes("400")) {
             console.error("Hint: This is an INVALID_KEY error. Check if the key is correct or if 'Generative Language API' is enabled.");
+        }
+        // If the model is overloaded (503), the key is likely valid (authenticated correctly), so we allow it.
+        if (e.message?.includes("503")) {
+            console.warn("Model is overloaded (503), but treating key as valid since auth passed.");
+            return true;
         }
         return false;
     }

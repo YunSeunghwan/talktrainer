@@ -18,7 +18,7 @@
 *   **입력**: Provider 선택(탭), API Key 텍스트 필드.
 *   **데이터 검증**:
     *   입력값의 공백 제거 (`trim`).
-    *   Gemini Key는 `AIza`로 시작하는 포맷 (예: `AIzaSyDPXEc9PQ7OzU3772FDdVWptSWhr7uk5p8`).
+    *   Gemini Key는 `AIza`로 시작하는 포맷 (예: `AIzaSy...`).
 *   **로직**:
     *   입력된 키로 1회 `validateKey` 호출 (더미 요청).
     *   성공 시 `localStorage`의 `apiKeys` 객체에 저장.
