@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Modal } from '@/components/ui/modal';
-import { ArrowLeft, Send, Sparkles, Lightbulb } from 'lucide-react';
+import { ArrowLeft, Send, Sparkles, Lightbulb, RefreshCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -126,6 +126,14 @@ export default function ChatPage() {
                     <p className="text-xs text-muted-foreground">{store.egenTeto} • {store.mbti}</p>
                 </div>
                 <div className="ml-auto flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => {
+                        if (confirm('Start a new conversation?')) {
+                            const systemMsg = { role: 'system', content: generateSystemPrompt(store) } as ChatMessage;
+                            setMessages([systemMsg]);
+                        }
+                    }} title="Reset Chat">
+                        <RefreshCcw className="h-5 w-5" />
+                    </Button>
                     <Button variant="outline" size="sm" onClick={handleGetTips}>
                         <Lightbulb className="h-4 w-4 mr-1" /> Tips
                     </Button>
